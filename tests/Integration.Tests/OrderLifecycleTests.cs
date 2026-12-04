@@ -264,6 +264,12 @@ public sealed class OrderLifecycleTests(PlatformFixture fixture)
 
         var inverted = await api.GetAsync($"/api/sales/orders?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}");
         Assert.Equal(HttpStatusCode.BadRequest, inverted.StatusCode);
+
+        // Status counts honour the same range.
+        Assert.Equal(1, (await api.GetAsync<StatusCountsView>($"/api/sales/orders/status-counts?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}")).Total);
+        Assert.Equal(0, (await api.GetAsync<StatusCountsView>($"/api/sales/orders/status-counts?to={today.AddDays(-1):yyyy-MM-dd}")).Total);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await api.GetAsync($"/api/sales/orders/status-counts?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}")).StatusCode);
     }
 
     [Fact]

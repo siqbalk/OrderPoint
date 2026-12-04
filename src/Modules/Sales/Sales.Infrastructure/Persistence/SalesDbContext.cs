@@ -72,8 +72,11 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
         return new PagedResult<Order>(items, page, pageSize, total);
     }
 
-    public Task<Dictionary<OrderStatus, int>> CountOrdersByStatusAsync(CancellationToken cancellationToken)
+    public Task<Dictionary<OrderStatus, int>> CountOrdersByStatusAsync(
+        DateTimeOffset? placedFromUtc, DateTimeOffset? placedBeforeUtc, CancellationToken cancellationToken)
         => Orders
+            .Where(o => placedFromUtc == null || o.PlacedOnUtc >= placedFromUtc)
+            .Where(o => placedBeforeUtc == null || o.PlacedOnUtc < placedBeforeUtc)
             .GroupBy(o => o.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);

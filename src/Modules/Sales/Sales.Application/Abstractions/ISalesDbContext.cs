@@ -29,7 +29,10 @@ public interface ISalesDbContext
         CancellationToken cancellationToken);
 
     /// <summary>Number of orders per status; statuses with no orders are absent.</summary>
-    Task<Dictionary<OrderStatus, int>> CountOrdersByStatusAsync(CancellationToken cancellationToken);
+    /// <param name="placedFromUtc">When set, only orders placed at or after this instant.</param>
+    /// <param name="placedBeforeUtc">When set, only orders placed before this instant.</param>
+    Task<Dictionary<OrderStatus, int>> CountOrdersByStatusAsync(
+        DateTimeOffset? placedFromUtc, DateTimeOffset? placedBeforeUtc, CancellationToken cancellationToken);
 
     /// <summary>One row per status the customer has orders in; empty when they have none.</summary>
     /// <param name="normalizedEmail">Trimmed and lower-cased; matched case-insensitively.</param>
