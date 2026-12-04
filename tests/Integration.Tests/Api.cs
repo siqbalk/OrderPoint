@@ -104,6 +104,8 @@ internal sealed record CustomerSummaryView(
 
 internal sealed record StatusCountView(string Status, int Count);
 
+internal sealed record StatusCountsView(int Total, List<StatusCountView> ByStatus);
+
 internal sealed record OrderLineView(string Sku, string ProductName, int Quantity, decimal UnitPrice, decimal LineTotal);
 
 internal sealed record SalesReportView(decimal Revenue, int ConfirmedOrders, int CancelledOrders, int ItemsSold);

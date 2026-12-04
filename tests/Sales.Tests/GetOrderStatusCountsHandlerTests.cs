@@ -15,7 +15,7 @@ public sealed class GetOrderStatusCountsHandlerTests
     [Fact]
     public async Task Returns_EveryStatus_WithZeroForMissing_AndTotal()
     {
-        _dbContext.CountOrdersByStatusAsync(Arg.Any<CancellationToken>())
+        _dbContext.CountOrdersByStatusAsync(Arg.Any<DateTimeOffset?>(), Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<OrderStatus, int> { [OrderStatus.Placed] = 2, [OrderStatus.Confirmed] = 5 });
 
         var result = await CreateHandler().Handle(new GetOrderStatusCountsQuery(), CancellationToken.None);
@@ -35,12 +35,47 @@ public sealed class GetOrderStatusCountsHandlerTests
     [Fact]
     public async Task Returns_AllZeros_WhenTenantHasNoOrders()
     {
-        _dbContext.CountOrdersByStatusAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<OrderStatus, int>());
+        _dbContext.CountOrdersByStatusAsync(Arg.Any<DateTimeOffset?>(), Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<OrderStatus, int>());
 
         var result = await CreateHandler().Handle(new GetOrderStatusCountsQuery(), CancellationToken.None);
 
         Assert.Equal(0, result.Value.Total);
         Assert.All(result.Value.ByStatus, c => Assert.Equal(0, c.Count));
         Assert.Equal(Enum.GetValues<OrderStatus>().Length, result.Value.ByStatus.Count);
+    }
+
+    [Fact]
+    public async Task DateRange_CoversWholeUtcDays()
+    {
+        _dbContext.CountOrdersByStatusAsync(Arg.Any<DateTimeOffset?>(), Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<OrderStatus, int>());
+
+        await CreateHandler().Handle(
+            new GetOrderStatusCountsQuery(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)), CancellationToken.None);
+
+        await _dbContext.Received(1).CountOrdersByStatusAsync(
+            new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 4, 1, 0, 0, 0, TimeSpan.Zero),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task NoDateRange_CountsEveryOrder()
+    {
+        _dbContext.CountOrdersByStatusAsync(Arg.Any<DateTimeOffset?>(), Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<OrderStatus, int>());
+
+        await CreateHandler().Handle(new GetOrderStatusCountsQuery(), CancellationToken.None);
+
+        await _dbContext.Received(1).CountOrdersByStatusAsync(null, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Validator_RejectsFromAfterTo()
+    {
+        var validator = new GetOrderStatusCountsValidator();
+
+        Assert.True(validator.Validate(new GetOrderStatusCountsQuery(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 1))).IsValid);
+        Assert.False(validator.Validate(new GetOrderStatusCountsQuery(new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 1))).IsValid);
     }
 }
