@@ -44,6 +44,7 @@ public sealed partial class IdentityAndAccessTests(PlatformFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reporting/sales")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reporting/sales/top-orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reporting/sales/monthly")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reporting/sales/by-weekday")).StatusCode);
 
         // The invitation is single-use; the member can now sign in with their password.
         Assert.Equal(HttpStatusCode.NotFound,

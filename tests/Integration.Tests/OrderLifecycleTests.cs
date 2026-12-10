@@ -71,6 +71,14 @@ public sealed class OrderLifecycleTests(PlatformFixture fixture)
         Assert.Equal(0, (await api.GetAsync<MonthlySalesView>($"/api/reporting/sales/monthly?year={DateTime.UtcNow.Year - 1}")).ConfirmedOrders);
         Assert.Equal(HttpStatusCode.BadRequest, (await api.GetAsync("/api/reporting/sales/monthly?year=1999")).StatusCode);
 
+        var today = DateTime.UtcNow.DayOfWeek.ToString();
+        var byWeekday = await api.GetAsync<WeekdaySalesView>("/api/reporting/sales/by-weekday");
+        Assert.Equal(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], byWeekday.Weekdays.Select(w => w.DayOfWeek));
+        Assert.All(byWeekday.Weekdays, w => Assert.Equal(4, w.Days));
+        Assert.Equal(new WeekdaySalesRowView(today, 4, 1, 0, 87.50m, 7), byWeekday.Weekdays.Single(w => w.ConfirmedOrders > 0));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await api.GetAsync("/api/reporting/sales/by-weekday?from=2026-03-02&to=2026-03-01")).StatusCode);
+
         // Cancel: the compensating path.
         var cancelled = await (await api.PostAsync($"/api/sales/orders/{placed.Id}/cancel", null)).ReadAsync<OrderView>();
         Assert.Equal("Cancelled", cancelled.Status);
@@ -90,6 +98,8 @@ public sealed class OrderLifecycleTests(PlatformFixture fixture)
         Assert.Empty((await api.GetAsync<TopOrdersView>("/api/reporting/sales/top-orders")).Orders);
         var monthlyAfterCancel = await api.GetAsync<MonthlySalesView>("/api/reporting/sales/monthly");
         Assert.Equal((0m, 1, 1, 0), (monthlyAfterCancel.Revenue, monthlyAfterCancel.ConfirmedOrders, monthlyAfterCancel.CancelledOrders, monthlyAfterCancel.ItemsSold));
+        var weekdayAfterCancel = (await api.GetAsync<WeekdaySalesView>("/api/reporting/sales/by-weekday")).Weekdays.Single(w => w.ConfirmedOrders > 0);
+        Assert.Equal((0m, 1), (weekdayAfterCancel.Revenue, weekdayAfterCancel.CancelledOrders));
 
         var notifications = await Api.EventuallyAsync(
             () => api.GetAsync<Paged<NotificationView>>("/api/notifications"),
