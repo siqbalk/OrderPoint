@@ -116,6 +116,10 @@ internal sealed record MonthlySalesRowView(int Month, int ConfirmedOrders, int C
 
 internal sealed record TopOrdersView(IReadOnlyList<TopOrderView> Orders);
 
+internal sealed record WeekdaySalesView(DateOnly From, DateOnly To, List<WeekdaySalesRowView> Weekdays);
+
+internal sealed record WeekdaySalesRowView(string DayOfWeek, int Days, int ConfirmedOrders, int CancelledOrders, decimal Revenue, int ItemsSold);
+
 internal sealed record TopOrderView(Guid OrderId, decimal Total, int ItemCount);
 
 internal sealed record NotificationView(Guid Id, string Recipient, string Subject, string Body);
