@@ -1,3 +1,5 @@
+using BuildingBlocks.Results;
+
 namespace Identity.Domain;
 
 /// <summary>
@@ -42,6 +44,19 @@ public sealed class Tenant
 
         Plan = plan;
         PlanChangedOnUtc = now;
+    }
+
+    /// <summary>
+    /// Changes the organisation's display name. Emails sent from now on (e.g.
+    /// invitations) use the new name; ones already sent keep the old one.
+    /// </summary>
+    public Result Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return Result.Failure(Error.Validation("Identity.TenantNameRequired", "An organisation name is required."));
+
+        Name = name.Trim();
+        return Result.Success();
     }
 
     public void Suspend() => Status = TenantStatus.Suspended;

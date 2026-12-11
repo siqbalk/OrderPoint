@@ -16,6 +16,7 @@ using Identity.Endpoints.Features.InviteUser;
 using Identity.Endpoints.Features.ListUsers;
 using Identity.Endpoints.Features.Login;
 using Identity.Endpoints.Features.RegisterTenant;
+using Identity.Endpoints.Features.RenameTenant;
 using Identity.Endpoints.Features.UpdateProfile;
 using Identity.Infrastructure.InternalServices;
 using Identity.Infrastructure.Persistence;
@@ -74,5 +75,6 @@ public sealed class IdentityModule : IModule
         group.MapEnableUser();
         group.MapChangeUserRole();
         group.MapChangePlan();
+        group.MapRenameTenant();
     }
 }

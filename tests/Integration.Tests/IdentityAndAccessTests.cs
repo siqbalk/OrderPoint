@@ -45,6 +45,8 @@ public sealed partial class IdentityAndAccessTests(PlatformFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reporting/sales/top-orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reporting/sales/monthly")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reporting/sales/by-weekday")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await member.PutAsJsonAsync("/api/identity/tenant/name", new { Name = "Hijacked" })).StatusCode);
 
         // The invitation is single-use; the member can now sign in with their password.
         Assert.Equal(HttpStatusCode.NotFound,
@@ -137,6 +139,18 @@ public sealed partial class IdentityAndAccessTests(PlatformFixture fixture)
         var me = await owner.GetAsync<MeView>("/api/identity/me");
         Assert.Equal("Pro", me.Tenant.Plan);
         Assert.Equal(4, me.Tenant.UserCount);
+    }
+
+    [Fact]
+    public async Task Owner_CanRenameTheOrganisation()
+    {
+        var owner = (await fixture.RegisterTenantAsync()).Client;
+
+        (await owner.PutAsJsonAsync("/api/identity/tenant/name", new { Name = "  Renamed Ltd  " })).EnsureSuccessStatusCode();
+        Assert.Equal("Renamed Ltd", (await owner.GetAsync<MeView>("/api/identity/me")).Tenant.Name);
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PutAsJsonAsync("/api/identity/tenant/name", new { Name = "" })).StatusCode);
     }
 
     [Fact]
